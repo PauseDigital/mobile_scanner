@@ -359,9 +359,25 @@ public class MobileScannerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
         position = AVCaptureDevice.Position.front
 #endif
         
-        // Open the camera device
+        // Open the camera device.
+        // Prefer virtual multi-lens cameras so iOS auto-switches to the
+        // ultra-wide lens for close-up (macro) subjects, e.g. small QR codes
+        // on gift cards. Falls back to the standard wide camera otherwise.
         if #available(macOS 10.15, *) {
-            device = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: position).devices.first
+#if os(iOS)
+            let preferredTypes: [AVCaptureDevice.DeviceType] = [
+                .builtInTripleCamera,
+                .builtInDualWideCamera,
+                .builtInWideAngleCamera,
+            ]
+#else
+            let preferredTypes: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera]
+#endif
+            device = AVCaptureDevice.DiscoverySession(
+                deviceTypes: preferredTypes,
+                mediaType: .video,
+                position: position
+            ).devices.first
         } else {
             device = AVCaptureDevice.devices(for: .video).filter({$0.position == position}).first
         }
